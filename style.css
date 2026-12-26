@@ -10,8 +10,8 @@ button,.file,select,summary{cursor:pointer}
 button,.file{border-radius:40px;transition:.2s;font-size:14px}
 button:hover,.file:hover{border-color:var(--soft)}
 header button,.card,.danger{background:none;border-color:transparent}
-#brand{font:italic 34px Georgia;padding:0;letter-spacing:-2px}
-#brand:before{content:'';display:inline-block;width:26px;height:17px;border-radius:0 100% 0 100%;background:#83944e;margin-right:9px}
+#brand{display:flex;align-items:center;gap:10px;font:italic 30px Georgia;padding:0;letter-spacing:-1.5px;white-space:nowrap}
+#brand:before{content:"";width:46px;height:46px;background:center/cover url("192.png");border-radius:50%}
 #mode{font-size:25px;padding:0 7px}
 nav button{padding:9px 12px;color:var(--soft)}
 nav .active,.primary{background:var(--leaf);color:white}
@@ -53,7 +53,7 @@ dd,p{white-space:pre-wrap;margin:0 0 12px}
 .file input{position:absolute;width:1px!important;opacity:0}
 .title,.card{overflow-wrap:anywhere}
 @keyframes appear{from{opacity:0;transform:translateY(5px)}}
-@media(max-width:960px){
+@media(max-width:1130px){
 header{flex-wrap:wrap;padding:10px 5%}
 nav{order:3;width:100%;overflow:auto;gap:2px}
 nav button{flex:none}

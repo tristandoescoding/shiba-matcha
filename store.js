@@ -23,7 +23,10 @@ export async function connect(samples, show, lock, error){
   const [sdk,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(base+name+'.js')))
   const app=sdk.initializeApp(config), auth=a.getAuth(app), db=f.getFirestore(app)
   const entries=f.collection(db,'entries')
-  login=(email,password)=>a.signInWithEmailAndPassword(auth,email,password)
+  login=async(email,password,remember=true)=>{
+    await a.setPersistence(auth,remember?a.browserLocalPersistence:a.browserSessionPersistence)
+    return a.signInWithEmailAndPassword(auth,email,password)
+  }
   logout=()=>a.signOut(auth)
   commit=async rows=>{
     // Keep batches below Firestore request limits, including embedded photos.

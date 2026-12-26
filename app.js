@@ -45,7 +45,7 @@ function navigate(n){
  $('#import').onchange=async e=>{
  try{
  const data=JSON.parse(await e.target.files[0].text())
- if(!Array.isArray(data)||!data.length||!data.every(valid)||new Set(data.map(x=>x.id)).size!==data.length)throw Error('Invalid Kissa backup')
+ if(!Array.isArray(data)||!data.length||!data.every(valid)||new Set(data.map(x=>x.id)).size!==data.length)throw Error('Invalid Shiba Matcha backup')
  if(confirm('Import '+data.length+' entries? Matching IDs will be overwritten. Other entries stay.'))await save(data.map(value=>({id:value.id,value})))
  }catch(err){alert(err.message)}
  e.target.value=''
@@ -53,7 +53,7 @@ function navigate(n){
  return
  }
  const home=n===0
- main.innerHTML=`<div class="heading"><div><small>${home?'抹茶　 /　 PERSONAL COOKBOOK':'KISSA　 /　 0'+n}</small><h1>${home?'My matcha notebook':pages[n]}</h1></div>${button('＋ New entry','new','primary')}</div>
+ main.innerHTML=`<div class="heading"><div><small>${home?'抹茶　 /　 PERSONAL COOKBOOK':'SHIBA MATCHA　 /　 0'+n}</small><h1>${home?'My matcha notebook':pages[n]}</h1></div>${button('＋ New entry','new','primary')}</div>
  <div class="tools"><input type="search" placeholder="Search your notebook" aria-label="Search">
  <select aria-label="Filter" id="filter">${options(['All entries','Iced','Hot','Favorites','5 stars',...types])}</select>
  <select aria-label="Sort" id="sort">${options(['Recently edited','Name A–Z','Highest rated'])}</select></div><div id="cards"></div>`
@@ -208,7 +208,7 @@ async function act(action){
  case 'export':{
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([JSON.stringify(rows)],{type:'application/json'}))
- a.download='kissa-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ a.download='shiba-matcha-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }
  }
 }
@@ -218,10 +218,10 @@ document.addEventListener('click',e=>{
 })
 function lock(signed){
  ready=false;rows=[];close();modal.innerHTML='';$('nav').innerHTML='';$('footer').textContent=''
- main.innerHTML=signed?'Connecting to Firestore… '+button('Sign out','logout'):`<section><h1>My matcha notebook</h1><form><label class="wide">Email<input type="email" required autocomplete="username"></label><label class="wide">Password<input type="password" required autocomplete="current-password"></label><button class="primary">Sign in</button></form></section>`
+ main.innerHTML=signed?'Connecting to Firestore… '+button('Sign out','logout'):`<section><h1>My matcha notebook</h1><form><label class="wide">Email<input type="email" required autocomplete="username"></label><label class="wide">Password<input type="password" required autocomplete="current-password"></label><label class="wide"><input type="checkbox" id="remember" checked> Stay signed in on this device</label><button class="primary">Sign in</button></form></section>`
  if(!signed)$('form').onsubmit=e=>{
  e.preventDefault()
- login($('input').value,$('input[type=password]').value).catch(err=>alert(err.message))
+ login($('input').value,$('input[type=password]').value,$('#remember').checked).catch(err=>alert(err.message))
  }
 }
 function error(err){
