@@ -3,6 +3,9 @@ import {connect,cloud,commit,login,logout} from './store.js'
 import {art} from './art.js'
 
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
+const powderType=3
+types.push('Matcha Powder Ratings')
+fields.push({brand:'Brand',origin:'Region or origin',cultivar:'Cultivar',use:'Best for',date:'Tasted on',price:'Price per tin',weight:'Tin size (g)',umami:'Umami',sweetness:'Sweetness',bitterness:'Bitterness',again:'Buy again?'})
 const pages=['Home',...types,'Favorites','Settings']
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
 const button=(label,action,cls='')=>`<button type="button" class="${cls}" data-do="${action}">${label}</button>`
@@ -36,7 +39,7 @@ function navigate(n){
  page=n
  $('nav').innerHTML=pages.map((p,i)=>button(p,'nav:'+i,i===page?'active':'')).join('')
  $('footer').textContent=cloud?'Private notebook · Firebase':'Sample notebook · Saved only in this browser'
- if(n===5){
+ if(n===6){
  main.innerHTML=`<h1>Settings</h1><section><h2>${cloud?'Private notebook':'Local sample notebook'}</h2>
  <p>${cloud?'Signed in. Changes sync through Firestore.':'This browser holds your data. Export before switching to Firebase.'}</p>
  ${cloud?button('Sign out','logout'):''} ${button('Switch light / dark','theme')}
@@ -53,10 +56,15 @@ function navigate(n){
  return
  }
  const home=n===0
- main.innerHTML=`<div class="heading"><div><small>${home?'抹茶　 /　 PERSONAL COOKBOOK':'SHIBA MATCHA　 /　 0'+n}</small><h1>${home?'My matcha notebook':pages[n]}</h1></div>${button('＋ New entry','new','primary')}</div>
+ main.innerHTML=`<div class="heading"><div><small>${home?'抹茶　 /　 PERSONAL COOKBOOK':'SHIBA MATCHA　 /　 0'+n}</small><h1>${home?'My matcha notebook':pages[n]}</h1></div>${button(n===4?'＋ Rate powder':'＋ New entry','new','primary')}</div>
  <div class="tools"><input type="search" placeholder="Search your notebook" aria-label="Search">
  <select aria-label="Filter" id="filter">${options(['All entries','Iced','Hot','Favorites','5 stars',...types])}</select>
  <select aria-label="Sort" id="sort">${options(['Recently edited','Name A–Z','Highest rated'])}</select></div><div id="cards"></div>`
+ if(n===4){
+   $('#filter').innerHTML=options(['All powders','Buy again','4+ stars','Favorites','5 stars'])
+   $('#sort').value='2'
+   $('.tools input').placeholder='Search brands, powders or tasting notes'
+ }
  $('.tools').oninput=cards
  cards()
  window.scrollTo(0,0)
@@ -64,20 +72,20 @@ function navigate(n){
 function cards(){
  if(!$('#cards'))return
  const q=$('input[type=search]').value.toLowerCase(),f=+$('#filter').value
- const list=rows.filter(r=>(page===0||(page===4?r.favorite:r.type===page-1))&&
- [true,r.style==='Iced',r.style==='Hot',r.favorite,r.rating==5,r.type===0,r.type===1,r.type===2][f]&&
+ const list=rows.filter(r=>(page===0||(page===5?r.favorite:r.type===page-1))&&
+ [true,page===4?r.again==='Yes':r.style==='Iced',page===4?r.rating>=4:r.style==='Hot',r.favorite,r.rating==5,r.type===0,r.type===1,r.type===2,r.type===powderType][f]&&
  [r.name,r.steps,r.notes,lookup(r.link)?.name,...Object.keys(fields[r.type]).map(k=>r[k])].join(' ').toLowerCase().includes(q))
  list.sort([(a,b)=>b.updated-a.updated,(a,b)=>a.name.localeCompare(b.name),(a,b)=>(b.rating||0)-(a.rating||0)][$('#sort').value])
  $('#cards').innerHTML=list.map(r=>`<article><button class="card" data-do="open:${r.id}">${picture(r)}
- <span class="meta">${['Matcha','Syrup','Guide'][r.type]}${r.style?' · '+escape(r.style):''} ${r.minutes?' · '+escape(r.minutes)+' min':''}</span>
+ <span class="meta">${['Matcha','Syrup','Guide',escape(r.brand||'Powder')][r.type]}${r.style?' · '+escape(r.style):''} ${r.minutes?' · '+escape(r.minutes)+' min':''}</span>
  <span class="title">${escape(r.name)}</span>${+r.rating?`<span class="rating">${'★'.repeat(+r.rating)}${'☆'.repeat(5-r.rating)}</span>`:''}</button>
  ${button(r.favorite?'♥':'♡','fav:'+r.id,'heart')}</article>`).join('')||'<p>No entries here yet. Try another search or add an entry.</p>'
  document.querySelectorAll('.heart').forEach(b=>b.setAttribute('aria-label','Toggle favorite'))
 }
-function picture(r){return `<img alt="" src="${escape(r.photo||art(r))}">`}
+function picture(r){return `<img alt="" src="${escape(r.photo||art(r.type===powderType?{art:5}:r))}">`}
 function valid(r){
  const scalar=v=>['string','number','boolean'].includes(typeof v)
- const entry=x=>x&&typeof x.name==='string'&&x.name.trim()&&typeof x.steps==='string'&&[0,1,2].includes(x.type)&&
+ const entry=x=>x&&typeof x.name==='string'&&x.name.trim()&&typeof x.steps==='string'&&[0,1,2,3].includes(x.type)&&
  (!x.rating||[0,1,2,3,4,5].includes(+x.rating))&&(!x.photo||/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(x.photo))&&
  (!x.art||[1,2,3,4,5].includes(x.art))&&Object.values(x).every(scalar)
  if(!r||typeof r.id!=='string'||!/^[-a-zA-Z0-9]{1,80}$/.test(r.id))return false
@@ -108,10 +116,21 @@ async function photo(file){
 }
 function edit(r,old){
  const schema={name:'Name',...fields[r.type],steps:'Instructions · one step per line',notes:'Personal notes',rating:'Rating'}
+ if(r.type===powderType){
+   delete schema.steps
+   schema.name='Powder name'
+   schema.notes='Tasting notes'
+   schema.rating='Overall rating'
+ }
  const controls=Object.entries(schema).map(([k,label])=>{
  const v=escape(r[k]), numeric=['grams','water','temp','volume','amount','minutes','servings'].includes(k)
  let input=`<input name="${k}" value="${v}" ${numeric?'type="number" min="0" step="any"':k==='date'?'type="date"':''}>`
  if(['ingredients','storage','steps','notes','method'].includes(k))input=`<textarea rows="3" name="${k}">${v}</textarea>`
+ if(r.type===powderType){
+   const choices={umami:['Low','Medium','High'],sweetness:['Low','Medium','High'],bitterness:['Low','Medium','High'],again:['Yes','Maybe','No']}
+   if(choices[k])input='<select name="'+k+'"><option value="">—</option>'+choices[k].map(x=>'<option>'+x+'</option>').join('')+'</select>'
+   if(k==='weight')input='<input name="weight" type="number" min="0" step="any" value="'+v+'">'
+ }
  if(k==='style') input='<select name="style"><option>Iced</option><option>Hot</option></select>'
  if(k==='rating')input='<select name="rating">'+options(['Unrated',1,2,3,4,5])+'</select>'
  if(k==='link')input='<select name="link"><option value="">None</option>'+rows.filter(x=>x.type===1).map(x=>`<option value="${x.id}">${escape(x.name)}</option>`).join('')+'</select>'
@@ -122,6 +141,14 @@ function edit(r,old){
  ${r.photo?'<label><input type="checkbox" id="remove"> Remove photo</label>':''}
  <label><input type="checkbox" name="favorite" ${r.favorite?'checked':''}> Favorite</label>
  <button class="primary wide">Save entry</button></form>`)
+ if(r.type===powderType){
+   const rating=modal.querySelector('[name=rating]')
+   rating.required=true
+   rating.options[0].value=''
+   rating.options[0].text='Choose 1–5 stars'
+   for(let i=1;i<=5;i++)rating.options[i].text='★'.repeat(i)+' '+i+'/5'
+   modal.querySelector('form button').textContent='Save rating'
+ }
  current=old
  stale=false
  const form=$('form')
@@ -135,7 +162,7 @@ function edit(r,old){
  const submit=form.querySelector('button')
  submit.disabled=true;submit.textContent='Saving…'
  try{
- const next={...r,...Object.fromEntries(new FormData(form)),favorite:form.elements.favorite.checked}
+ const next={steps:"",...r,...Object.fromEntries(new FormData(form)),favorite:form.elements.favorite.checked}
  next.name=next.name.trim()
  next.rating=Number(next.rating)
  if(!next.name)throw Error('Enter a name.')
@@ -145,7 +172,7 @@ function edit(r,old){
  await save([version(next,lookup(next.id))])
  if(form.isConnected&&modal.open)close()
  }catch(err){alert(err.message)}
- finally{submit.disabled=false;submit.textContent='Save entry'}
+ finally{submit.disabled=false;submit.textContent=r.type===powderType?'Save rating':'Save entry'}
  }
 }
 function detail(r){
@@ -155,8 +182,8 @@ function detail(r){
  ${r.parent&&lookup(r.parent)?button('Variation of '+escape(lookup(r.parent).name),'open:'+r.parent):''}
  ${r.type===0?'<label>Servings<input id="scale" type="number" min="1" value="'+escape(r.servings)+'"></label>':''}
  <dl></dl>${syrup?button('View '+escape(syrup.name)+' syrup ↗','open:'+syrup.id):''}
- <h3>Preparation</h3>${r.steps.split('\n').filter(Boolean).map(s=>`<label class="step"><input type="checkbox"><span>${escape(s)}</span></label>`).join('')}
- ${r.type!==1?'<div class="timer"><input aria-label="Whisk seconds" id="seconds" type="number" min="1" max="3600" value="30"> sec '+button('Whisk','timer')+button('Reset','reset')+'<output></output></div>':''}
+ ${r.type===powderType?'<h3>Tasting notes</h3>':'<h3>Preparation</h3>'}${r.steps.split('\n').filter(Boolean).map(s=>`<label class="step"><input type="checkbox"><span>${escape(s)}</span></label>`).join('')}
+ ${r.type!==1&&r.type!==powderType?'<div class="timer"><input aria-label="Whisk seconds" id="seconds" type="number" min="1" max="3600" value="30"> sec '+button('Whisk','timer')+button('Reset','reset')+'<output></output></div>':''}
  <p>${escape(r.notes)}</p><p>${+r.rating?'★'.repeat(+r.rating):''}</p>
  <details><summary>Version history (${r.history.length})</summary>${r.history.map((x,i)=>`<p>${escape(x.name)} · ${date(x.updated)} ${button('Restore','restore:'+i)}</p>`).join('')}</details>
  ${button('Delete entry','delete:'+r.id,'danger')}`)
@@ -176,7 +203,7 @@ async function act(action){
  case 'theme':return $('#mode').click()
  case 'logout':return logout()
  case 'close':if(!editing||confirm('Discard changes?'))close();return
- case 'new':if(page>=1&&page<=3)return act('create:'+(page-1))
+ case 'new':if(page>=1&&page<=4)return act('create:'+(page-1))
  return popup('<h2>New entry</h2>'+types.map((t,i)=>button(t,'create:'+i)).join(' '))
  case 'create':return edit({type:+id,id:crypto.randomUUID(),servings:1,unit:'ml'})
  case 'open':return detail(r)
