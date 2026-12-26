@@ -1,4 +1,5 @@
 # Kissa · a personal matcha notebook
+**Shiba Matcha edition** — The web configuration is already installed. Skip step 6. Start with section 2 to enable login and secure the database. The sample notebook is disabled.
 
 ## 1. Open the project on your Mac
 
