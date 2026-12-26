@@ -1,0 +1,77 @@
+:root{--bg:#faf8f1;--ink:#283722;--soft:#64694f;--line:#dbdbcd;--leaf:#465e36;--paper:#fffef9;color-scheme:light}
+:root[data-theme=dark]{--bg:#1c211b;--ink:#f0ecda;--soft:#c0c4a6;--line:#404739;--leaf:#536e40;--paper:#262d23;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,nav,.heading,.tools,.actions,.timer,.step{display:flex;align-items:center;gap:10px}
+header,.heading{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:17px 5%}
+button,input,textarea,select,.file{font:inherit;color:inherit;background:var(--paper);padding:10px 16px;border:1px solid var(--line);border-radius:12px;max-width:100%;min-width:0}
+button,.file,select,summary{cursor:pointer}
+button,.file{border-radius:40px;transition:.2s;font-size:14px}
+button:hover,.file:hover{border-color:var(--soft)}
+header button,.card,.danger{background:none;border-color:transparent}
+#brand{font:italic 34px Georgia;padding:0;letter-spacing:-2px}
+#brand:before{content:'';display:inline-block;width:26px;height:17px;border-radius:0 100% 0 100%;background:#83944e;margin-right:9px}
+#mode{font-size:25px;padding:0 7px}
+nav button{padding:9px 12px;color:var(--soft)}
+nav .active,.primary{background:var(--leaf);color:white}
+main,footer{width:min(1100px,90%);margin:55px auto}
+footer{border-top:1px solid var(--line);padding-top:18px;font-size:13px;color:var(--soft)}
+small,.meta{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);font-weight:600}
+h1,h2,.title,h3{font:normal  clamp(38px,5vw,64px)/1.12 Georgia,serif;letter-spacing:-.045em;margin:10px 0}
+h2{font-size:36px;margin-bottom:22px}
+h3,.title{font-size:26px;letter-spacing:-.025em}
+.primary{padding:12px 22px;white-space:nowrap}
+.tools{margin:25px 0 32px}
+.tools input{flex:1}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 24px}
+article{position:relative;min-width:0;animation:appear .35s}
+.card{text-align:left;padding:0;width:100%;border:0;border-radius:16px}
+img{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:16px;display:block;margin-bottom:17px;transition:.3s}
+.card:hover img{transform:translateY(-4px)}
+.title{display:block;margin:4px 0}
+.rating{font-size:14px;letter-spacing:3px;color:#879448}
+.heart,.close{position:absolute;right:14px;top:14px;background:var(--paper);width:40px;height:40px;padding:0;font-size:21px}
+dialog,section{padding:34px;width:min(650px,95%);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:22px;overflow-wrap:anywhere}
+section{margin:auto}
+section h2{margin-top:30px}
+dialog[open]{animation:appear .2s}
+dialog::backdrop{background:#121c11a6}
+dialog img{max-height:275px}
+form,dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.wide{grid-column:1/-1}
+label,dt{color:var(--soft);font-size:14px}
+label input:not([type=checkbox]),textarea,label select{display:block;width:100%;margin-top:5px;font-size:16px;color:var(--ink)}
+input[type=checkbox]{accent-color:var(--leaf);width:20px;height:20px;flex:none;vertical-align:middle}
+.step{padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}
+.step :checked+span{text-decoration:line-through;opacity:.6}
+.actions,.timer{flex-wrap:wrap;margin:20px 0}
+#seconds,#scale{width:96px;display:inline-block;margin-left:8px}
+dl{gap:6px;padding:20px 0;border-block:1px solid var(--line)}
+dd,p{white-space:pre-wrap;margin:0 0 12px}
+.danger{color:#bc6753;margin-top:24px}
+.file input{position:absolute;width:1px!important;opacity:0}
+.title,.card{overflow-wrap:anywhere}
+@keyframes appear{from{opacity:0;transform:translateY(5px)}}
+@media(max-width:960px){
+header{flex-wrap:wrap;padding:10px 5%}
+nav{order:3;width:100%;overflow:auto;gap:2px}
+nav button{flex:none}
+#cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+main{margin-top:30px}
+}
+@media(max-width:600px){
+#cards{grid-template-columns:1fr}
+.heading{align-items:end}
+h1{font-size:35px}
+.primary{padding:10px 14px}
+.tools{flex-wrap:wrap;margin:18px 0}
+.tools input{flex-basis:100%;font-size:16px}
+.tools select{flex:1;font-size:14px;padding:10px}
+dialog,section{padding:21px 16px}
+dialog h2{padding-right:30px;font-size:30px}
+form{gap:12px}
+form input,form select{padding:10px}
+small{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
