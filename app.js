@@ -11,6 +11,20 @@ const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const button=(label,action,cls='')=>`<button type="button" class="${cls}" data-do="${action}">${label}</button>`
 const options=arr=>arr.map((v,i)=>`<option value="${i}">${v}</option>`).join('')
 const lookup=id=>rows.find(x=>x.id===id)
+function today(){
+ const now=new Date()
+ return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+}
+const weightKeys=['grams','waterG','milkG','sweetG','iceG']
+const previous={waterG:['water','ml'],milkG:['volume','ml'],sweetG:['amount',''],yieldG:['yield','']}
+function original(r,key,factor=1){
+ if(!previous[key])return ''
+ const [field,unit]=previous[key]
+ const value=r[field]
+ if(value==null||value==='')return ''
+ const amount=field==='yield'?value:Math.round(value*factor*100)/100
+ return escape(String(amount)+' '+(field==='amount'?r.unit||'unit unspecified':unit))
+}
 const date=t=>new Date(t).toLocaleString()
 let rows=[],page=0,ready=false,tick,editing=false,stale=false,current
 function theme(value){
@@ -59,7 +73,7 @@ function navigate(n){
  main.innerHTML=`<div class="heading"><div><small>${home?'抹茶　 /　 PERSONAL COOKBOOK':'SHIBA MATCHA　 /　 0'+n}</small><h1>${home?'My matcha notebook':pages[n]}</h1></div>${button(n===4?'＋ Rate powder':'＋ New entry','new','primary')}</div>
  <div class="tools"><input type="search" placeholder="Search your notebook" aria-label="Search">
  <select aria-label="Filter" id="filter">${options(['All entries','Iced','Hot','Favorites','5 stars',...types])}</select>
- <select aria-label="Sort" id="sort">${options(['Recently edited','Name A–Z','Highest rated'])}</select></div><div id="cards"></div>`
+ <select aria-label="Sort" id="sort">${options(['Recently edited','Name A–Z','Highest rated','Date · newest first','Date · oldest first'])}</select></div><div id="cards"></div>`
  if(n===4){
    $('#filter').innerHTML=options(['All powders','Buy again','4+ stars','Favorites','5 stars'])
    $('#sort').value='2'
@@ -75,10 +89,10 @@ function cards(){
  const list=rows.filter(r=>(page===0||(page===5?r.favorite:r.type===page-1))&&
  [true,page===4?r.again==='Yes':r.style==='Iced',page===4?r.rating>=4:r.style==='Hot',r.favorite,r.rating==5,r.type===0,r.type===1,r.type===2,r.type===powderType][f]&&
  [r.name,r.steps,r.notes,lookup(r.link)?.name,...Object.keys(fields[r.type]).map(k=>r[k])].join(' ').toLowerCase().includes(q))
- list.sort([(a,b)=>b.updated-a.updated,(a,b)=>a.name.localeCompare(b.name),(a,b)=>(b.rating||0)-(a.rating||0)][$('#sort').value])
+ list.sort([(a,b)=>b.updated-a.updated,(a,b)=>a.name.localeCompare(b.name),(a,b)=>(b.rating||0)-(a.rating||0),(a,b)=>String(b.date||'').localeCompare(a.date||''),(a,b)=>String(a.date||'9999').localeCompare(b.date||'9999')][$('#sort').value])
  $('#cards').innerHTML=list.map(r=>`<article><button class="card" data-do="open:${r.id}">${picture(r)}
  <span class="meta">${['Matcha','Syrup','Guide',escape(r.brand||'Powder')][r.type]}${r.style?' · '+escape(r.style):''} ${r.minutes?' · '+escape(r.minutes)+' min':''}</span>
- <span class="title">${escape(r.name)}</span>${+r.rating?`<span class="rating">${'★'.repeat(+r.rating)}${'☆'.repeat(5-r.rating)}</span>`:''}</button>
+ ${r.date?`<time style="display:block;font-size:13px;color:var(--soft)">${escape(r.date)}</time>`:''}<span class="title">${escape(r.name)}</span>${+r.rating?`<span class="rating">${'★'.repeat(+r.rating)}${'☆'.repeat(5-r.rating)}</span>`:''}</button>
  ${button(r.favorite?'♥':'♡','fav:'+r.id,'heart')}</article>`).join('')||'<p>No entries here yet. Try another search or add an entry.</p>'
  document.querySelectorAll('.heart').forEach(b=>b.setAttribute('aria-label','Toggle favorite'))
 }
@@ -123,7 +137,7 @@ function edit(r,old){
    schema.rating='Overall rating'
  }
  const controls=Object.entries(schema).map(([k,label])=>{
- const v=escape(r[k]), numeric=['grams','water','temp','volume','amount','minutes','servings'].includes(k)
+ const v=escape(r[k]), numeric=[...weightKeys,'yieldG','temp','minutes','servings'].includes(k)
  let input=`<input name="${k}" value="${v}" ${numeric?'type="number" min="0" step="any"':k==='date'?'type="date"':''}>`
  if(['ingredients','storage','steps','notes','method'].includes(k))input=`<textarea rows="3" name="${k}">${v}</textarea>`
  if(r.type===powderType){
@@ -134,6 +148,8 @@ function edit(r,old){
  if(k==='style') input='<select name="style"><option>Iced</option><option>Hot</option></select>'
  if(k==='rating')input='<select name="rating">'+options(['Unrated',1,2,3,4,5])+'</select>'
  if(k==='link')input='<select name="link"><option value="">None</option>'+rows.filter(x=>x.type===1).map(x=>`<option value="${x.id}">${escape(x.name)}</option>`).join('')+'</select>'
+ const prior=original(r,k)
+ if(prior)input+=`<span>Saved: ${prior}. Enter grams to replace or <input type="checkbox" name="remove_${k}"> remove.</span>`
  return `<label class="${input.startsWith('<textarea')||k==='name'?'wide':''}">${label}${input}</label>`
  }).join('')
  popup(`<small>${types[r.type]}</small><h2>${old?'Edit entry':'New entry'}</h2><form>${controls}
@@ -163,6 +179,11 @@ function edit(r,old){
  submit.disabled=true;submit.textContent='Saving…'
  try{
  const next={steps:"",...r,...Object.fromEntries(new FormData(form)),favorite:form.elements.favorite.checked}
+ for(const [key,[oldKey]] of Object.entries(previous)){
+   if(next[key]!==undefined&&(next[key]!==''||next['remove_'+key]))delete next[oldKey]
+   delete next['remove_'+key]
+ }
+ if(next.amount==null)delete next.unit
  next.name=next.name.trim()
  next.rating=Number(next.rating)
  if(!next.name)throw Error('Enter a name.')
@@ -190,8 +211,16 @@ function detail(r){
  current=r
  function amounts(){
  const factor=($('#scale')?.value||r.servings)/r.servings
- $('dl').innerHTML=Object.entries(fields[r.type]).filter(([k])=>!['servings','link'].includes(k)&&r[k]!==''&&r[k]!=null).map(([k,label])=>
- `<dt>${label}</dt><dd>${['grams','volume','water','amount'].includes(k)?Math.round(r[k]*factor*100)/100:escape(r[k])}</dd>`).join('')
+ $('dl').innerHTML=Object.entries(fields[r.type]).map(([k,label])=>{
+   if(['servings','link'].includes(k))return ''
+   const legacy=original(r,k,factor)
+   if(legacy)return `<dt>${label.replace(' (g)','')}</dt><dd>${legacy}</dd>`
+   if(r[k]==null||r[k]==='')return ''
+   if(k==='ingredients')label='Ingredients'
+   if(k==='ratio')label='Recommended ratio'
+   const value=weightKeys.includes(k)?Math.round(r[k]*factor*1000)/1000:escape(r[k])
+   return `<dt>${label}</dt><dd>${value}</dd>`
+ }).join('')
  }
  if($('#scale'))$('#scale').oninput=amounts
  amounts()
@@ -205,10 +234,10 @@ async function act(action){
  case 'close':if(!editing||confirm('Discard changes?'))close();return
  case 'new':if(page>=1&&page<=4)return act('create:'+(page-1))
  return popup('<h2>New entry</h2>'+types.map((t,i)=>button(t,'create:'+i)).join(' '))
- case 'create':return edit({type:+id,id:crypto.randomUUID(),servings:1,unit:'ml'})
+ case 'create':return edit({type:+id,id:crypto.randomUUID(),servings:1,date:today()})
  case 'open':return detail(r)
  case 'edit':return edit(r,r)
- case 'copy':return edit({...r,id:crypto.randomUUID(),name:r.name+' variation',parent:id,favorite:false})
+ case 'copy':return edit({...r,date:today(),id:crypto.randomUUID(),name:r.name+' variation',parent:id,favorite:false})
  case 'fav':await save([{id,value:{...r,favorite:!r.favorite}}]);return
  case 'delete':
  if(rows.some(x=>x.link===id))return alert('Unlink this syrup from your matcha recipes first.')
